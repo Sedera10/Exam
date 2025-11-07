@@ -1,0 +1,11 @@
+# my2.cnf
+[mysqld]
+bind-address = 0.0.0.0
+server-id = 2
+log-bin = mysql-bin
+binlog-format = ROW
+binlog_do_db = cluster_db
+auto_increment_increment = 2
+auto_increment_offset = 2
+gtid-mode = ON
+enforce-gtid-consistency = ON

@@ -1,0 +1,58 @@
+version: '3.9'
+
+services:
+  mysql-master1:
+    build: .
+    image: custom-mysql
+    container_name: mysql-master1
+    hostname: mysql-master1
+    environment:
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+    volumes:
+      - mysql_master1_data:/var/lib/mysql             # ✅ volume nommé (plus de permission denied)
+      - ./init/my1.cnf:/etc/mysql/conf.d/my.cnf:ro
+      - ./init/master1-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      mysqlnet:
+        ipv4_address: 172.28.0.2
+    ports:
+      - "3307:3306"
+
+  mysql-master2:
+    build: .
+    image: custom-mysql
+    container_name: mysql-master2
+    hostname: mysql-master2
+    environment:
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+    volumes:
+      - mysql_master2_data:/var/lib/mysql             # ✅ volume nommé aussi
+      - ./init/my2.cnf:/etc/mysql/conf.d/my.cnf:ro
+      - ./init/master2-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      mysqlnet:
+        ipv4_address: 172.28.0.3
+    ports:
+      - "3308:3306"
+
+  haproxy:
+    image: haproxy:latest
+    container_name: mysql-haproxy
+    ports:
+      - "3310:3310"
+    volumes:
+      - ./haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    depends_on:
+      - mysql-master1
+      - mysql-master2
+    networks:
+      - mysqlnet
+
+# 🔻 Déclaration des volumes (clé de la solution)
+volumes:
+  mysql_master1_data:
+  mysql_master2_data:
+
+networks:
+  mysqlnet:
+    external: true

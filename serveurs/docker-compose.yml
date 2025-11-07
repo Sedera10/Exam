@@ -1,0 +1,53 @@
+version: "3.9"
+
+services:
+  # --- BACKEND SERVERS ---
+  web1:
+    build: ./backend
+    container_name: web1
+    hostname: web1
+    user: root
+    environment:
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+    restart: always
+    ports:
+      - "8001:80"
+    networks:
+      - mysqlnet
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock   # <-- permet au conteneur de parler au Docker du host                               # <-- temporairement root pour config
+
+  web2:
+    build: ./backend
+    container_name: web2
+    hostname: web2
+    user: root
+    environment:
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+    restart: always
+    ports:
+      - "8002:80"
+    networks:
+      - mysqlnet
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+
+  haproxy:
+    image: haproxy:latest
+    container_name: haproxy-web
+    ports:
+      - "89:89"        # ✅ port de load balancing web
+    volumes:
+      - ./haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    depends_on:
+      - web1
+      - web2
+    networks:
+      - mysqlnet
+networks:
+  mysqlnet:
+    external: true
